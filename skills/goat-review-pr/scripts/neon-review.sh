@@ -63,13 +63,20 @@ if ! command -v agy >/dev/null 2>&1; then
 fi
 
 # --model           Gemini Neon (override with GOAT_NEON_MODEL)
-# --mode plan       read-only: the reviewer must never edit the checkout
+# --dangerously-skip-permissions
+#                   approve every tool call, like Codex (danger-full-access)
+#                   and the old Gemini leg (-y). Headless agy cannot prompt,
+#                   and a tool call that needs a prompt ends the WHOLE run
+#                   with no review, so an allow-list is too fragile.
+# --sandbox         the guard instead: no network, no writes outside the
+#                   workspace
 # --add-dir         lets agy read the review pack outside the repo (e.g. /tmp)
 # --print-timeout   self-terminate before the skill's 15-minute deadline
 # -p                run headless with the given prompt
 # The tr filter strips NUL and other control bytes. If they reach model
 # context as a tool result, the session wedges with 400s on every request.
-agy --model "$MODEL" --mode plan --add-dir "$PACK_DIR" --print-timeout 14m \
+agy --model "$MODEL" --dangerously-skip-permissions --sandbox \
+  --add-dir "$PACK_DIR" --print-timeout 14m \
   -p "$PROMPT" 2>&1 | LC_ALL=C tr -d '\000-\010\013-\037\177' > "$OUT"
 status=$?
 
