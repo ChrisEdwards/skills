@@ -15,6 +15,7 @@ Produce this exact format:
 REVIEW SOURCES
   Claude (<one line per agent run>)  .... <status: OK | FAILED>
   Codex  (review)            .... <status: OK | DEGRADED — reason | FAILED | SKIPPED>
+  Gemini Neon (agy)          .... <status: OK | FAILED | TIMEOUT | SKIPPED>
   Gemini (code-review)       .... <status: OK | FAILED | SKIPPED>
   Docs Staleness (reviewer)  .... <status: OK | FAILED | NO STALE DOCS>
   Roster: <full | lite — reason>
@@ -221,6 +222,7 @@ Also affects: `path/to/other_file.py:42`, `path/to/another.py:88`
 The "Found by" line must identify which model(s) flagged the issue and, for Claude findings, which specific review agent detected it:
 
 - **Codex findings** → `Found by: Codex`
+- **Gemini Neon findings** → `Found by: Gemini Neon`
 - **Gemini findings** → `Found by: Gemini`
 - **Claude findings** → `Found by: Claude (<agent name>)` — use the specific lens name from the finding's file (e.g., "correctness-adversarial-reviewer", "security-reviewer", "testing-reviewer")
 - **Multi-engine findings** → List all engines, e.g., `Found by: Claude (testing-reviewer) + Codex + Gemini (3/3 consensus)`

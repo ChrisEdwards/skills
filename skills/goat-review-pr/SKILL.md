@@ -1,12 +1,12 @@
 ---
 name: goat-review-pr
 description: >-
-  This skill should be used when the user asks for a "GOAT review", "multi-model review", "comprehensive PR review", "review with all models", "three-way review", "goat-review-pr", or wants the most thorough possible code review of a pull request using multiple AI engines. Runs Claude, OpenAI Codex CLI, and Google Gemini CLI reviews in parallel, then consolidates and deduplicates all findings into one definitive report.
+  This skill should be used when the user asks for a "GOAT review", "multi-model review", "comprehensive PR review", "review with all models", "three-way review", "goat-review-pr", or wants the most thorough possible code review of a pull request using multiple AI engines. Runs Claude, OpenAI Codex CLI, Gemini Neon (via the Antigravity `agy` CLI), and optionally Google Gemini CLI reviews in parallel, then consolidates and deduplicates all findings into one definitive report.
 ---
 
 # GOAT Review PR
 
-The Greatest Of All Time code review. Multiple AI models plus a documentation staleness reviewer, all running in parallel, one consolidated report. Claude and Codex run by default; Gemini is opt-in (see Configuration).
+The Greatest Of All Time code review. Multiple AI models plus a documentation staleness reviewer, all running in parallel, one consolidated report. Claude, Codex, and Gemini Neon run by default; the legacy Gemini CLI leg is opt-in (see Configuration).
 
 ## Cost Control
 
@@ -18,13 +18,15 @@ Run the entire review in ONE continuous turn. Claude Code runs all subagents in 
 
 ## Prerequisites
 
-Verify before starting: `gh` CLI authenticated, `codex` installed, `gemini` installed. If Codex or Gemini is missing, warn and continue with available engines.
+Verify before starting: `gh` CLI authenticated, `codex` installed, `agy` installed (for Gemini Neon), and `gemini` installed only when `GOAT_INCLUDE_GEMINI` is set. If any engine's CLI is missing, warn and continue with available engines.
 
 ## Configuration
 
 | Variable | Default | Effect |
 |----------|---------|--------|
 | `GOAT_SKIP_CODEX` | unset | Set to any non-empty value to skip the Codex leg entirely. The skill marks Codex as SKIPPED in the report and adjusts consensus counts to use the remaining engines. |
+| `GOAT_SKIP_NEON` | unset | Set to any non-empty value to skip the Gemini Neon leg. Mark Neon as SKIPPED in the report and compute consensus from the remaining engines. |
+| `GOAT_NEON_MODEL` | `gemini-4-neon-high` | The `agy` model id for the Neon leg. `agy models` lists the options (e.g. `gemini-4-neon-xhigh`). |
 | `GOAT_INCLUDE_GEMINI` | unset | **Gemini is OFF by default.** Set to any non-empty value to run the Gemini leg. In practice Gemini runs ~80% false positive and has repeatedly reviewed the wrong scope despite the override script, so it must be opted into. When unset, mark Gemini as SKIPPED in the report and compute consensus from the remaining engines. |
 
 ## Workflow
@@ -102,7 +104,7 @@ Cross-repo surfaces: <list, or "none detected">
 
 ### Step 2: Checkout the PR Branch
 
-Codex and Gemini review whatever branch is currently checked out, so we must be on the PR's HEAD branch before launching them. Record the original branch first so cleanup can restore it.
+Codex, Gemini Neon, and Gemini review whatever branch is currently checked out, so we must be on the PR's HEAD branch before launching them. Record the original branch first so cleanup can restore it.
 
 ```bash
 ORIGINAL_BRANCH=$(git branch --show-current)
@@ -170,7 +172,7 @@ Substitute the literal values (heredoc-style expansion of `WORK_ITEM_CONTEXT` is
 
 The pack is the input contract for every Claude agent launched in Steps 4, 7, and 8.
 
-**Send the enabled external engines (Codex unless `GOAT_SKIP_CODEX` is set, Gemini only when `GOAT_INCLUDE_GEMINI` is set) as parallel tool calls in one message**, then proceed to Step 4. The docs-staleness agent launches with the Step 4 fleet.
+**Send the enabled external engines (Codex unless `GOAT_SKIP_CODEX` is set, Gemini Neon unless `GOAT_SKIP_NEON` is set, Gemini only when `GOAT_INCLUDE_GEMINI` is set) as parallel tool calls in one message**, then proceed to Step 4. The docs-staleness agent launches with the Step 4 fleet.
 
 #### 3a. Codex CLI (detached)
 
@@ -203,6 +205,18 @@ Run with `run_in_background: true` and `timeout: 600000` (10 min).
 The gemini invocation lives in the bundled `scripts/gemini-review.sh` rather than inline, so it is a single reviewed artifact. The script takes the output-file path as its first argument, the review-pack file path as its second, and the prompt instructions as its third. Edit the gemini flags inside the script (e.g. the approval mode for headless review) rather than here.
 
 **Known Gemini failure modes:** Gemini has a `code-review-expert` skill that tells it to run `git diff` itself. The gemini-review.sh script prepends a hard override that suppresses this, but if Gemini still runs its own diff, the findings will be about the wrong changes. The script also inlines the review pack content to avoid Gemini's workspace file restriction (it cannot read files outside the repo directory). Despite these mitigations, Gemini still produces an ~80% false positive rate in practice, with common failure modes being: (1) flagging pre-existing patterns not introduced by the diff, (2) fabricating API/constructor/library behaviors without verification, and (3) citing "missing checks" that exist in callers or surrounding code. The validation step (Step 8) catches most of these, but awareness of the pattern helps during consolidation.
+
+#### 3c. Gemini Neon via agy (background)
+
+**Skip this substep entirely if `GOAT_SKIP_NEON` is set.** Mark Neon as SKIPPED in the report and do not launch the script.
+
+Gemini Neon runs through the Antigravity CLI (`agy`), launched the same way as the Gemini leg: a bundled script, an explicit prompt built on the review pack, run in the background. Run it from the repo root and substitute the literal values:
+
+```bash
+$SKILL_DIR/scripts/neon-review.sh "$GOAT_RUN_DIR/neon-review.txt" "$GOAT_RUN_DIR/review-pack.md" "Review the pull request (<REPO>#<PR_NUM>, branch <HEAD_BRANCH> -> <BASE_BRANCH>). Review ONLY the changes in the review pack's diff. Do NOT compare against origin/HEAD or main, since on stacked PRs those include other PRs' changes. Only flag issues INTRODUCED by this diff, not pre-existing patterns. If you cite an API, constructor, or library behavior, verify it by reading the actual source before asserting. Report at most 7 findings. For each: severity (CRITICAL/HIGH/MEDIUM), title, file:line, a one-paragraph issue description, and a one-line suggested fix. Then a Minor notes list (max 5, one line each). No preamble."
+```
+
+Run with `run_in_background: true` and `timeout: 600000` (10 min). The script passes the pack by path (with `--add-dir` on its folder) rather than inlining it, so large packs stay under the argv limit. It runs `agy` in `--mode plan`, which is read-only, and caps the run with `--print-timeout 14m`. Edit the agy flags inside the script, not here. It touches `neon-review.txt.done` when finished, including on failure.
 
 ### Step 4: Run Claude Review Agents
 
@@ -317,14 +331,15 @@ Do not end the turn. Run the Decision Context Fetch below FIRST (the lenses are 
 $SKILL_DIR/scripts/wait-for-files.sh 480 \
   "$GOAT_RUN_DIR/lens-<name>.md" ... one spec per launched agent ... \
   "$GOAT_RUN_DIR/lens-docs-staleness.md" \
+  "$GOAT_RUN_DIR/neon-review.txt.done" \
   "$GOAT_RUN_DIR/gemini-review.txt.done" \
   pid:<CODEX_PID>
 ```
 
-Omit the Gemini marker unless `GOAT_INCLUDE_GEMINI` is set, and the Codex PID if `GOAT_SKIP_CODEX` is set. The waiter prints `ALL_DONE`, or `PENDING` plus the unsatisfied specs when the slice ends. Between slices, reconcile and re-run with the remainder:
+Omit the Neon marker if `GOAT_SKIP_NEON` is set, the Gemini marker unless `GOAT_INCLUDE_GEMINI` is set, and the Codex PID if `GOAT_SKIP_CODEX` is set. The waiter prints `ALL_DONE`, or `PENDING` plus the unsatisfied specs when the slice ends. Between slices, reconcile and re-run with the remainder:
 
 - A task notification says an agent failed or was killed → remove its spec, mark it FAILED, never retry.
-- Deadlines: 15 minutes for lenses/staleness/Gemini, 20 for Codex. **Enforce on the first slice that ends past the deadline — no grace slices, no "one more poll."** Drop the spec and mark it FAILED (Codex: kill the PID, mark TIMEOUT), then proceed with what exists. If a dropped agent's findings land anyway before the user has been presented the report, folding them in is fine; after that, ignore them.
+- Deadlines: 15 minutes for lenses/staleness/Neon/Gemini, 20 for Codex. **Enforce on the first slice that ends past the deadline — no grace slices, no "one more poll."** Drop the spec and mark it FAILED (Codex: kill the PID, mark TIMEOUT), then proceed with what exists. If a dropped agent's findings land anyway before the user has been presented the report, folding them in is fine; after that, ignore them.
 
 #### Decision Context Fetch (orchestrator-only)
 
@@ -348,6 +363,8 @@ When the waiter returns `ALL_DONE` (or deadlines expire), collect everything:
 **Lens files** — read each `lens-<name>.md`. A file whose content is `FAILED: <reason>` marks that agent FAILED.
 
 **Docs Staleness** — read `lens-docs-staleness.md`. If it says `NO_STALE_DOCS_FOUND`, record the docs engine as OK with zero findings; otherwise add its findings to Step 6.
+
+**Gemini Neon** — if `GOAT_SKIP_NEON` was set, record SKIPPED. Otherwise `cat "$GOAT_RUN_DIR/neon-review.txt"`. If it says `agy CLI not found` or ends with `agy exited with status`, mark Neon FAILED (TIMEOUT if the print timeout fired).
 
 **Gemini** — unless `GOAT_INCLUDE_GEMINI` was set, record SKIPPED. Otherwise `cat "$GOAT_RUN_DIR/gemini-review.txt"`.
 
@@ -377,9 +394,11 @@ If a file is empty, contains only errors, or the process failed, mark that engin
 
 **Reminder: do NOT call the advisor tool.** Consolidation is judgment work, but advisor is still prohibited. Make the dedup and severity decisions yourself.
 
-Parse all three outputs and produce ONE definitive report.
+Parse all engine outputs and produce ONE definitive report.
 
 #### Gemini Findings Triage
+
+This triage applies to the legacy Gemini CLI leg. Gemini Neon has no false-positive track record yet, so treat its findings like Codex findings until data says otherwise.
 
 Before deduplicating, triage Gemini-only findings with extra skepticism. Gemini runs ~80% false positive in practice. The most common failure modes are:
 
@@ -405,8 +424,8 @@ When merging duplicates:
 
 Map each engine's severity to a unified scale:
 
-| Unified | Claude | Codex | Gemini | Docs Staleness |
-|---------|--------|-------|--------|----------------|
+| Unified | Claude | Codex | Gemini / Neon | Docs Staleness |
+|---------|--------|-------|---------------|----------------|
 | CRITICAL | security vuln, data loss | critical | HIGH (security) | — |
 | HIGH | bugs, logic errors | high | HIGH | stale security/deploy docs |
 | MEDIUM | style, patterns | medium | MEDIUM | misleading docs |
@@ -440,7 +459,7 @@ After this step completes, merge any new findings into the consolidated findings
 
 Before producing the final report, **YOU MUST DISPATCH VALIDATION AGENTS** to validate every CRITICAL and HIGH finding **that only one engine flagged** against the broader codebase and any upstream/downstream systems. The goal is to eliminate false positives so the final report only contains real, actionable issues.
 
-Findings corroborated by 2+ **distinct engines** (Claude, Codex, Gemini, docs staleness — engines, not Claude sub-agents; five Claude agents agreeing is still one engine) skip validation and are treated as CONFIRMED. They were found independently by separately trained models, which is stronger evidence than one more Claude pass. But consensus skips technical validation only: it proves the code reads that way, not that the author will act on it. Every finding, consensus included, still goes through Fix Verification and the Disposition Pass below.
+Findings corroborated by 2+ **distinct engines** (Claude, Codex, Gemini Neon, Gemini, docs staleness — engines, not Claude sub-agents; five Claude agents agreeing is still one engine) skip validation and are treated as CONFIRMED. They were found independently by separately trained models, which is stronger evidence than one more Claude pass. But consensus skips technical validation only: it proves the code reads that way, not that the author will act on it. Every finding, consensus included, still goes through Fix Verification and the Disposition Pass below.
 
 Single-engine MEDIUM findings get a lighter check. They are still posted as minor notes, so an unvalidated false premise there embarrasses the review the same as one in a HIGH. Batch them into the validation agents with a Phase 1-only instruction (verify the premise, read the collaborator, skip Phase 2). LOW findings skip validation as before (SKIP verdicts).
 
@@ -564,8 +583,8 @@ How it changes the flow:
   ```
   You are a forked review agent. IGNORE the GOAT orchestration workflow in your
   context. Do not run other workflow steps, do not launch agents, do not post
-  anything to GitHub. Do NOT call the advisor tool. Codex, Gemini, and the
-  docs-staleness agent are already running elsewhere — never launch, monitor,
+  anything to GitHub. Do NOT call the advisor tool. Codex, Gemini Neon, Gemini,
+  and the docs-staleness agent are already running elsewhere — never launch, monitor,
   or wait on them. Your only job: <lens description>. The PR diff is already
   in your context. Write your findings per the Agent Output Contract to
   <GOAT_RUN_DIR>/lens-<name>.md, reply with only that path, then stop.
@@ -579,6 +598,9 @@ How it changes the flow:
 | Scenario | Action |
 |----------|--------|
 | `codex` not installed | Warn, skip Codex leg, mark as SKIPPED |
+| `agy` not installed | Warn, skip Neon leg, mark as SKIPPED |
+| `GOAT_SKIP_NEON` set | Skip Neon leg, mark as SKIPPED |
+| Neon hits its 14-minute print timeout | Mark Neon as TIMEOUT in report |
 | `gemini` not installed | Warn, skip Gemini leg, mark as SKIPPED |
 | `GOAT_SKIP_CODEX` set | Skip Codex leg, mark as SKIPPED |
 | `GOAT_INCLUDE_GEMINI` unset (default) | Skip Gemini leg, mark as SKIPPED |

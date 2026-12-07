@@ -14,7 +14,7 @@ ln -s /path/to/skills/skills/goat-review-pr ~/.claude/skills/goat-review-pr
 
 ### goat-review-pr
 
-Multi-model PR review. Runs Claude, OpenAI Codex CLI, and Google Gemini CLI in parallel, validates findings adversarially, then consolidates everything into one deduplicated report with consensus tracking. Posts the review to GitHub as a single atomic review with inline comments.
+Multi-model PR review. Runs Claude, OpenAI Codex CLI, Gemini Neon (via the Antigravity `agy` CLI), and optionally Google Gemini CLI in parallel, validates findings adversarially, then consolidates everything into one deduplicated report with consensus tracking. Posts the review to GitHub as a single atomic review with inline comments.
 
 Usage: `/goat-review-pr` or `/goat-review-pr <PR_URL>`
 
@@ -108,6 +108,7 @@ Usage: `/pr-video <PR or branch>`
 
 - `gh` CLI, authenticated
 - `codex` CLI (optional, skipped if missing)
+- `agy` CLI for Gemini Neon (optional, skipped if missing)
 - `gemini` CLI (optional, skipped if missing)
 
 ## Configuration and data
@@ -127,4 +128,6 @@ Without this, writes either prompt or fail. Skills that log in the background dr
 The review skill also reads environment variables to choose engines:
 
 - `GOAT_SKIP_CODEX=1` to skip the Codex leg
+- `GOAT_SKIP_NEON=1` to skip the Gemini Neon leg
+- `GOAT_NEON_MODEL=<id>` to pick the Neon model (default `gemini-4-neon-high`)
 - `GOAT_INCLUDE_GEMINI=1` to run the Gemini leg (off by default)
