@@ -364,7 +364,7 @@ When the waiter returns `ALL_DONE` (or deadlines expire), collect everything:
 
 **Docs Staleness** — read `lens-docs-staleness.md`. If it says `NO_STALE_DOCS_FOUND`, record the docs engine as OK with zero findings; otherwise add its findings to Step 6.
 
-**Gemini Neon** — if `GOAT_SKIP_NEON` was set, record SKIPPED. Otherwise `cat "$GOAT_RUN_DIR/neon-review.txt"`. If it says `agy CLI not found` or ends with `agy exited with status`, mark Neon FAILED (TIMEOUT if the print timeout fired).
+**Gemini Neon** — if `GOAT_SKIP_NEON` was set, record SKIPPED. Otherwise `cat "$GOAT_RUN_DIR/neon-review.txt"`. If it says `agy CLI not found`, mark Neon SKIPPED (not installed). If it ends with `agy exited with status`, mark Neon FAILED (TIMEOUT if the print timeout fired).
 
 **Gemini** — unless `GOAT_INCLUDE_GEMINI` was set, record SKIPPED. Otherwise `cat "$GOAT_RUN_DIR/gemini-review.txt"`.
 
