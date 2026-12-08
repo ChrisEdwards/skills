@@ -18,7 +18,7 @@
 #                       Defaults to a generic review request.
 #
 # Environment:
-#   GOAT_NEON_MODEL     agy model id. Default: gemini-4-neon-high.
+#   GOAT_NEON_MODEL     agy model id. Default: gemini-4-neon-medium.
 #                       List options with `agy models`.
 #
 # Runs synchronously and writes everything to <output-file>; the caller is
@@ -47,7 +47,7 @@ if [[ ! -r "$PACK_FILE" ]]; then
   exit 1
 fi
 
-MODEL="${GOAT_NEON_MODEL:-gemini-4-neon-high}"
+MODEL="${GOAT_NEON_MODEL:-gemini-4-neon-medium}"
 INSTRUCTIONS="${3:-Review the pull request in the review pack. Report at most 7 findings.}"
 PACK_DIR=$(cd "$(dirname "$PACK_FILE")" && pwd)
 PACK_ABS="$PACK_DIR/$(basename "$PACK_FILE")"

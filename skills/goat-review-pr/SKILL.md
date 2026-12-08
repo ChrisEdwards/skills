@@ -26,7 +26,7 @@ Verify before starting: `gh` CLI authenticated, `codex` installed, `agy` install
 |----------|---------|--------|
 | `GOAT_SKIP_CODEX` | unset | Set to any non-empty value to skip the Codex leg entirely. The skill marks Codex as SKIPPED in the report and adjusts consensus counts to use the remaining engines. |
 | `GOAT_SKIP_NEON` | unset | Set to any non-empty value to skip the Gemini Neon leg. Mark Neon as SKIPPED in the report and compute consensus from the remaining engines. |
-| `GOAT_NEON_MODEL` | `gemini-4-neon-high` | The `agy` model id for the Neon leg. `agy models` lists the options (e.g. `gemini-4-neon-xhigh`). |
+| `GOAT_NEON_MODEL` | `gemini-4-neon-medium` | The `agy` model id for the Neon leg. `agy models` lists the options (e.g. `gemini-4-neon-xhigh`). |
 | `GOAT_INCLUDE_GEMINI` | unset | **Gemini is OFF by default.** Set to any non-empty value to run the Gemini leg. In practice Gemini runs ~80% false positive and has repeatedly reviewed the wrong scope despite the override script, so it must be opted into. When unset, mark Gemini as SKIPPED in the report and compute consensus from the remaining engines. |
 
 ## Workflow
