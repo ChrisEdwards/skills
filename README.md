@@ -1,6 +1,6 @@
 # Skills
 
-Claude Code skills for multi-model code review, triage, and implementation.
+Skills for multi-model code review, triage, and implementation.
 
 ## Installation
 
@@ -17,6 +17,16 @@ ln -s /path/to/skills/skills/goat-review-pr ~/.claude/skills/goat-review-pr
 Multi-model PR review. Runs Claude, OpenAI Codex CLI, Gemini Neon (via the Antigravity `agy` CLI), and optionally Google Gemini CLI in parallel, validates findings adversarially, then consolidates everything into one deduplicated report with consensus tracking. Posts the review to GitHub as a single atomic review with inline comments.
 
 Usage: `/goat-review-pr` or `/goat-review-pr <PR_URL>`
+
+### open-goat-review-pr
+
+OpenCode variant of `goat-review-pr`. It uses parallel OpenCode subagents and their completion notifications, with the same external review engines, validation, and GitHub submission flow. Each subagent reads the shared review pack in a fresh session.
+
+```bash
+ln -s /path/to/skills/skills/open-goat-review-pr ~/.config/opencode/skills/open-goat-review-pr
+```
+
+Usage: `@open-goat-review-pr` or `@open-goat-review-pr <PR_URL>`
 
 ### goat-triage
 
