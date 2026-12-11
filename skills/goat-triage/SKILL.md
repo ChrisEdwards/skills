@@ -1,6 +1,7 @@
 ---
 name: goat-triage
 description: >-
+disable-model-invocation: true
   This skill should be used when the user asks to "goat-triage" a bead/issue, "triage
   and plan a bead", "converge a plan with codex", "multi-model triage", or wants a tracked
   issue turned into a reviewed, converged implementation plan. Reads a bead and any linked

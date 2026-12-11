@@ -1,7 +1,6 @@
 ---
 name: goat-review-pr
-description: >-
-  This skill should be used when the user asks for a "GOAT review", "multi-model review", "comprehensive PR review", "review with all models", "three-way review", "goat-review-pr", or wants the most thorough possible code review of a pull request using multiple AI engines. Runs Claude, OpenAI Codex CLI, Gemini Neon (via the Antigravity `agy` CLI), and optionally Google Gemini CLI reviews in parallel, then consolidates and deduplicates all findings into one definitive report.
+description: Most thorough PR review. Runs Claude, Codex, Gemini Neon (`agy`), and optionally Gemini CLI in parallel and merges their findings into one report. Use when the user asks for a GOAT, multi-model, three-way, or comprehensive PR review.
 ---
 
 # GOAT Review PR

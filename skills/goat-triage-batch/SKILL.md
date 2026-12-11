@@ -1,6 +1,7 @@
 ---
 name: goat-triage-batch
 description: Batch-triage a scoped set of open Beads by starting a goal with a root-cause triage prompt. Use when the user invokes goat-triage-batch and describes a scope of beads, such as recursive children of parent beads, explicit bead IDs, label/status filters, or natural-language Beads queries.
+disable-model-invocation: true
 ---
 
 # Goat Triage Batch

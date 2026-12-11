@@ -1,6 +1,7 @@
 ---
 name: speak
 description: Toggle text-to-speech so Claude speaks responses aloud via Pocket TTS. Use when the user says "speak", "/speak", "talk to me", "speak on", or "speak off". Also responds to "use voice X" to change the active voice.
+disable-model-invocation: true
 compatibility: Requires macOS on Apple Silicon, uv, Python 3.12, and ffmpeg. Downloads a ~460 MB model on first use.
 hooks:
   UserPromptSubmit:
