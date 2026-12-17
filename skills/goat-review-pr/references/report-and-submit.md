@@ -116,7 +116,9 @@ Each finding gets a FIX, CONSIDER, or SKIP verdict:
 
 ### Step 10: Submit a GitHub PR Review
 
-After displaying the consolidated report, ask the user whether they want to submit a formal GitHub PR review using the AskUserQuestion tool. Present two questions in a single AskUserQuestion call:
+**HARD RULE: the full Step 9 report must be printed as assistant text in the chat BEFORE any AskUserQuestion call.** Tool results, agent files, and your own reasoning are not visible to the user, so a report that was only read or composed internally has not been shown. Do not call AskUserQuestion in the same turn segment as the report's first appearance without the full report text above it. If the user rejects the question dialog, print the report (if not already printed) and wait for their instruction.
+
+After displaying the consolidated report in full, ask the user whether they want to submit a formal GitHub PR review using the AskUserQuestion tool. Present three questions in a single AskUserQuestion call:
 
 **Question 1 — Post review?**
 

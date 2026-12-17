@@ -544,7 +544,7 @@ Suppressed findings are removed from the posted review but stay in the on-screen
 
 ### Step 9: Report and Submit
 
-Read `$SKILL_DIR/references/report-and-submit.md` now and follow it end to end. It holds the consolidated report format, the verdict logic, the GitHub submission flow (AskUserQuestion, payload build, comment format and attribution, error handling), and the branding rule for anything posted to GitHub. It covers what this workflow calls Steps 9 and 10; when it is done, run Step 11. It lives outside SKILL.md so the review lenses and forks never carry it.
+Read `$SKILL_DIR/references/report-and-submit.md` now and follow it end to end. Print the full report as chat text before asking the user anything. Never call AskUserQuestion until the report is visible. It holds the consolidated report format, the verdict logic, the GitHub submission flow (AskUserQuestion, payload build, comment format and attribution, error handling), and the branding rule for anything posted to GitHub. It covers what this workflow calls Steps 9 and 10; when it is done, run Step 11. It lives outside SKILL.md so the review lenses and forks never carry it.
 
 ### Step 11: Cleanup
 
