@@ -15,6 +15,6 @@ The user has nothing in front of them: not the code, the ticket, its comments, o
 - The recommendation says what to do and why, in one or two sentences.
 - Use the repo's glossary terms, but explain any term the user may not hold in mind.
 
-Terse shorthand ("use the Claim as the liveness test") is a failure. Write what a colleague new to this code would need to decide well. Length is fine. Vagueness is not.
+Terse shorthand ("use the Claim as the liveness test") is a failure. Write what a colleague new to this code would need to understand to decide well. Length is fine. Vagueness is not.
 
 Between rounds, restate settled answers in one line each. The full explanation is for open questions.
